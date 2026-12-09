@@ -146,12 +146,12 @@ input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--a
 var ORDER_URL="https://script.google.com/macros/s/AKfycby3TzDJK0NcIR_ID2Q5L3yCMR4EDS26poDoakK8EKDS01zZ7ELkyC47A6N0c-6xiC6NgA/exec";
 
 /* 제품 마스터 (인덱스 고정 — 시트 컬럼 순서·Apps Script PRICES 순서와 일치)
-   name=표시 제품명, spec=규격, boxKg=1BOX 중량(kg), price=1BOX 금액(원, 면세) */
+   name=표시 제품명, spec=규격, boxKg=1BOX 중량(kg), price=1BOX 금액(원). 면세/부가세 포함 표시는 BRANDS의 tax */
 var PRODUCTS=[
-  {key:"벌집삼겹살", name:"[FNB미디어]벌집삼겹살", spec:"16kg*1box",      boxKg:16, price:216000},
-  {key:"벌집목살",   name:"[FNB미디어]벌집목살",   spec:"16kg*1box",      boxKg:16, price:208000},
-  {key:"큐브삼겹살", name:"[FNB미디어]큐브삼겹살", spec:"16kg*1box",      boxKg:16, price:192000},
-  {key:"큐브목전지", name:"[FNB미디어]큐브목전지", spec:"16kg*1box",      boxKg:16, price:184000},
+  {key:"살코기수육", name:"[FNB미디어]살코기 수육", spec:"10kg*1box",      boxKg:10, price:146300},  /* 부가세 포함 */
+  {key:"벌집목살",   name:"[FNB미디어]벌집목살",   spec:"16kg*1box",      boxKg:16, price:208000},  /* 판매중지 2026-12-09 */
+  {key:"큐브삼겹살", name:"[FNB미디어]큐브삼겹살", spec:"16kg*1box",      boxKg:16, price:192000},  /* 판매중지 2026-12-09 */
+  {key:"큐브목전지", name:"[FNB미디어]큐브목전지", spec:"16kg*1box",      boxKg:16, price:184000},  /* 판매중지 2026-12-09 */
   {key:"우삼겹",     name:"[FNB미디어]우삼겹",     spec:"7kg*1box",       boxKg:7,  price:120000, lead:"주문 후 2일 뒤 도착"},
   {key:"육회",       name:"[FNB미디어]육회",       spec:"1kg*10pk*1box",  boxKg:10, price:240000, lead:"주문 후 2일 뒤 도착"}
 ];
@@ -174,10 +174,8 @@ function deliveryHtml(o){
 function emptyQty(){ return PRODUCTS.map(function(){return 0;}); }
 
 var BRANDS=[
-  {name:"냉면장인 임사부&숯불구이",        items:[2,3]},
-  {name:"해장요리전문 임사부 국밥",         items:[2,3]},
-  {name:"조선명가 묵은지 김치찜&김치찌개",  items:[2,3]},
-  {name:"정육식당 직화고",                 items:[0,1,2,3,4,5]}
+  {name:"해장요리전문 임사부 국밥",         items:[0],   tax:"부가세 포함"},
+  {name:"정육식당 직화고",                 items:[4,5], tax:"면세"}
 ];
 
 function won(n){return Number(n).toLocaleString("ko-KR");}
@@ -342,7 +340,7 @@ function submitOrder(e){
   var sameDay=beforeCutoff();
   var orderId=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   var summary=items.join(', ');
-  _order={orderId:orderId,brand:currentBrand.name,branch:g('branch').value.trim(),name:g('name').value.trim(),phone:phone,address:g('address').value.trim(),qty:qty,sameDay:sameDay,summary:summary,totalBox:totalBox,totalKg:totalKg,total:total,page:location.href};
+  _order={orderId:orderId,brand:currentBrand.name,taxLabel:currentBrand.tax||"면세",branch:g('branch').value.trim(),name:g('name').value.trim(),phone:phone,address:g('address').value.trim(),qty:qty,sameDay:sameDay,summary:summary,totalBox:totalBox,totalKg:totalKg,total:total,page:location.href};
   showPayment();
   guardLeave(true);
   document.getElementById('bar').classList.remove('on');
@@ -362,7 +360,7 @@ function showPayment(){
     +'<div class="payRow"><span>예금주</span><b>(주)에프엔비히어로</b></div>'
     +'<div class="payRow acc"><span>계좌번호</span><b id="accNo">'+ACC_NO+'</b></div>'
     +'<button type="button" class="copyBtn" onclick="copyAcc()">📋 계좌번호 복사</button>'
-    +'<div class="payTotal"><span>입금 금액 <small style="font-weight:600;color:#6b7280;font-size:12px">(면세)</small></span><b style="color:#d94b28">'+won(o.total)+'원</b></div>'
+    +'<div class="payTotal"><span>입금 금액 <small style="font-weight:600;color:#6b7280;font-size:12px">('+esc(o.taxLabel||'면세')+')</small></span><b style="color:#d94b28">'+won(o.total)+'원</b></div>'
     +'</div>'
     +'<div class="card ord"><h2>발주 내역</h2>'
     +'<span class="brandTag">'+esc(o.brand)+'</span><br style="line-height:2.4">'
